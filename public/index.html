@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Team Workbench | 本地 AI 团队工作台</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body data-view="launch">
+    <div class="paper-orb paper-orb-one"></div>
+    <div class="paper-orb paper-orb-two"></div>
+    <div class="paper-orb paper-orb-three"></div>
+    <div class="paper-grid"></div>
+
+    <div class="app-shell">
+      <header class="topbar panel">
+        <div class="topbar-brand">
+          <p class="eyebrow">LOCAL-FIRST AI STORYBOARD</p>
+          <div class="brand-line">
+            <h1>Team Workbench</h1>
+            <span class="brand-chip">Your AI Agent Team</span>
+          </div>
+        </div>
+
+        <p class="topbar-summary">
+          像 <code>wanman.ai</code> 一样把“目标、团队推进、任务状态、交付物阅读”放进一个连续工作台；这里默认接入本机
+          <code>Codex Local</code>。
+        </p>
+
+        <div class="topbar-actions">
+          <div id="server-pill" class="status-pill">本地服务连接中</div>
+          <div id="provider-pill" class="status-pill subtle">Mock</div>
+          <div id="activity-pill" class="status-pill subtle">当前空闲</div>
+          <button id="open-settings" class="ghost-button" type="button">Provider &amp; Settings</button>
+        </div>
+      </header>
+
+      <nav class="page-tabs panel" aria-label="工作台页面">
+        <button class="page-tab is-active" type="button" data-view-tab="launch">
+          <span>LAUNCH</span>
+          <strong>启动</strong>
+        </button>
+        <button class="page-tab" type="button" data-view-tab="story">
+          <span>STORY</span>
+          <strong>故事板</strong>
+        </button>
+        <button class="page-tab" type="button" data-view-tab="tasks">
+          <span>TASKS</span>
+          <strong>任务</strong>
+        </button>
+        <button class="page-tab" type="button" data-view-tab="deliverables">
+          <span>DOCS</span>
+          <strong>交付物</strong>
+        </button>
+        <button class="page-tab" type="button" data-view-tab="team">
+          <span>TEAM</span>
+          <strong>团队</strong>
+        </button>
+        <button class="page-tab" type="button" data-view-tab="history">
+          <span>OVERVIEW</span>
+          <strong>总览</strong>
+        </button>
+      </nav>
+
+      <div class="main-layout">
+        <aside class="left-rail panel">
+          <div class="rail-header">
+            <div>
+              <p class="eyebrow">STORIES</p>
+              <h2>故事列表</h2>
+            </div>
+            <button id="clear-stories" class="quiet-button" type="button">清空</button>
+          </div>
+
+          <p class="rail-intro">
+            每次运行都会形成一个独立项目故事。左侧只负责切换上下文；真正的工作发生在中间故事板和右侧交付物阅读器。
+          </p>
+
+          <div id="story-list" class="story-list"></div>
+
+          <div class="rail-note">
+            <p class="rail-note-title">使用节奏</p>
+            <p>
+              先用 <code>Mock</code> 把流程顺一遍，再切到
+              <code>Codex Local</code> 或 <code>OpenAI-compatible</code
+              >。如果你只是自己用，优先留空 <code>Workspace Path</code>，让 Codex 先做结构化方案。
+            </p>
+          </div>
+        </aside>
+
+        <main class="main-stack">
+          <section class="panel composer-panel">
+            <div class="section-heading split">
+              <div>
+                <p class="eyebrow">COMPOSER</p>
+                <h2>让团队开始工作</h2>
+              </div>
+              <div class="mode-switch">
+                <button id="mode-run" class="mode-button is-active" type="button">Run</button>
+                <button id="mode-takeover" class="mode-button" type="button">Takeover</button>
+              </div>
+            </div>
+
+            <p class="section-copy">
+              先用一句自然语言写清楚你要做什么。Codex 会把它整理成团队判断、任务状态和可阅读交付物。
+            </p>
+
+            <form id="run-form" class="composer-form">
+              <label class="field field-wide">
+                <span>目标</span>
+                <textarea
+                  id="goal-input"
+                  rows="4"
+                  placeholder="例如：帮我做一个帮孩子学习绘本的网站；或者：接管这个项目，把首页改成更清晰的产品工作台。"
+                  required
+                ></textarea>
+              </label>
+
+              <div id="takeover-fields" class="takeover-grid is-hidden">
+                <label class="field">
+                  <span>仓库 / 项目名</span>
+                  <input
+                    id="takeover-repo"
+                    type="text"
+                    placeholder="例如：my-product / marketing-site"
+                  />
+                </label>
+
+                <label class="field">
+                  <span>分支</span>
+                  <input id="takeover-branch" type="text" placeholder="main / feat/home-redesign" />
+                </label>
+
+                <label class="field field-wide">
+                  <span>当前上下文</span>
+                  <textarea
+                    id="takeover-context"
+                    rows="3"
+                    placeholder="当前已经做到哪里、有什么代码或产品背景、你最在意什么。"
+                  ></textarea>
+                </label>
+
+                <label class="field field-wide">
+                  <span>约束</span>
+                  <textarea
+                    id="takeover-constraints"
+                    rows="2"
+                    placeholder="例如：不要大改技术栈、先保守迭代、只做首页。"
+                  ></textarea>
+                </label>
+              </div>
+
+              <div class="composer-actions">
+                <button id="run-button" class="accent-button" type="submit">启动团队</button>
+                <button id="seed-run" class="ghost-button" type="button">填入示例</button>
+                <p id="run-hint" class="muted-text">
+                  当前优先用 Mock 跑工作流；切到 Codex Local 或 OpenAI-compatible 后会走真实生成。
+                </p>
+              </div>
+            </form>
+
+            <div id="run-progress" class="run-progress is-hidden" aria-live="polite">
+              <div class="progress-mark">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+              <div>
+                <p id="progress-title" class="progress-title">Codex 正在组建团队</p>
+                <p id="progress-copy" class="progress-copy">
+                  正在生成故事板、任务和交付物。Codex Local 通常需要几十秒，请保持页面打开。
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel board-panel">
+            <div class="section-heading split board-heading">
+              <div>
+                <p class="eyebrow">STORYBOARD</p>
+                <h2 id="board-title">还没有故事</h2>
+                <p id="board-summary" class="muted-text">
+                  启动一个目标后，团队的判断、对话、进行中事项和交付物会按时间线落到故事板里。
+                </p>
+                <div id="story-runtime" class="story-runtime is-hidden">
+                  <div class="story-runtime-main">
+                    <div class="story-runtime-topline">
+                      <span id="story-runtime-status" class="runtime-pill">当前空闲</span>
+                      <span id="story-runtime-meta" class="story-runtime-meta"></span>
+                    </div>
+                    <strong id="story-runtime-title">当前没有运行中的任务</strong>
+                    <p id="story-runtime-copy" class="muted-text">
+                      任务启动后，这里会显示实时状态、最后心跳和断点续跑入口。
+                    </p>
+                  </div>
+                  <div class="story-runtime-actions">
+                    <button id="continue-story" class="ghost-button is-hidden" type="button">
+                      继续推进
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="board-actions">
+                <button id="export-json" class="ghost-button" type="button" disabled>导出 JSON</button>
+                <button id="export-markdown" class="ghost-button" type="button" disabled>
+                  导出 Markdown
+                </button>
+              </div>
+            </div>
+
+            <div class="board-grid">
+              <section class="lane lane-core">
+                <div class="lane-header">
+                  <div class="lane-copy">
+                    <p class="lane-kicker">CORE</p>
+                    <h3>核心目标</h3>
+                    <p class="lane-description">根任务、边界与约束</p>
+                  </div>
+                  <span id="core-count" class="lane-count">0</span>
+                </div>
+                <div id="core-lane" class="lane-body"></div>
+              </section>
+
+              <section class="lane lane-chat">
+                <div class="lane-header">
+                  <div class="lane-copy">
+                    <p class="lane-kicker">CHAT</p>
+                    <h3>团队对话</h3>
+                    <p class="lane-description">Agent 判断与人类插话</p>
+                  </div>
+                  <span id="chat-count" class="lane-count">0</span>
+                </div>
+                <div id="chat-lane" class="lane-body"></div>
+              </section>
+
+              <section class="lane lane-active">
+                <div class="lane-header">
+                  <div class="lane-copy">
+                    <p class="lane-kicker">ACTIVE</p>
+                    <h3>进行中</h3>
+                    <p class="lane-description">当前最该推进的工作</p>
+                  </div>
+                  <span id="active-count" class="lane-count">0</span>
+                </div>
+                <div id="active-lane" class="lane-body"></div>
+              </section>
+
+              <section class="lane lane-done">
+                <div class="lane-header">
+                  <div class="lane-copy">
+                    <p class="lane-kicker">DONE</p>
+                    <h3>已完成</h3>
+                    <p class="lane-description">已经落定的判断和动作</p>
+                  </div>
+                  <span id="done-count" class="lane-count">0</span>
+                </div>
+                <div id="done-lane" class="lane-body"></div>
+              </section>
+
+              <section class="lane lane-deliverables">
+                <div class="lane-header">
+                  <div class="lane-copy">
+                    <p class="lane-kicker">DELIVERABLES</p>
+                    <h3>交付物</h3>
+                    <p class="lane-description">团队沉淀出来的成果</p>
+                  </div>
+                  <span id="deliverable-count" class="lane-count">0</span>
+                </div>
+                <div id="deliverable-lane" class="lane-body"></div>
+              </section>
+            </div>
+
+            <section id="team-workspace" class="team-workspace">
+              <aside id="team-drawer" class="team-drawer">
+                <div class="team-drawer-header">
+                  <div class="team-drawer-copy">
+                    <p class="eyebrow">TEAM THREADS</p>
+                    <h3>团队对话</h3>
+                    <p class="lane-description">按团队或角色切换查看，不再占满主画布。</p>
+                  </div>
+                  <button id="team-drawer-toggle" class="ghost-button team-drawer-toggle" type="button">
+                    向左收起
+                  </button>
+                </div>
+                <div id="team-thread-list" class="team-thread-list"></div>
+              </aside>
+
+              <section class="team-thread-panel">
+                <div class="team-thread-header">
+                  <div>
+                    <p class="eyebrow">THREAD VIEW</p>
+                    <h3 id="team-thread-title">全部团队对话</h3>
+                    <p id="team-thread-meta" class="lane-description">
+                      在这里查看团队总对话，或切到单个角色线程。
+                    </p>
+                  </div>
+                </div>
+                <div id="team-thread-feed" class="team-thread-feed"></div>
+              </section>
+            </section>
+          </section>
+
+          <section class="panel interrupt-panel">
+            <div class="section-heading compact">
+              <p class="eyebrow">HUMAN INTERRUPT</p>
+              <h2>给团队插一句</h2>
+            </div>
+
+            <p class="section-copy interrupt-copy">
+              插话不会重置整个故事，而是给当前执行增加新的边界、优先级和交付。它更像总编改版，而不是重新开题。
+            </p>
+
+            <form id="interrupt-form" class="interrupt-form">
+              <textarea
+                id="interrupt-input"
+                rows="3"
+                placeholder="例如：把方向收窄一点，先只做我自己本地使用的版本；或者，保留故事板但先别做 GitHub 接管。"
+              ></textarea>
+              <button id="interrupt-button" class="accent-button" type="submit">发送插话</button>
+            </form>
+          </section>
+
+          <section class="panel overview-panel">
+            <div class="section-heading split">
+              <div>
+                <p class="eyebrow">PROJECT OVERVIEW</p>
+                <h2>所有故事总览</h2>
+                <p id="overview-copy" class="section-copy">
+                  在一个页面查看全部故事的状态、进度、阻塞和最近心跳，避免多个项目互相干扰。
+                </p>
+              </div>
+              <div id="overview-stats" class="overview-stats"></div>
+            </div>
+
+            <div id="overview-grid" class="overview-grid"></div>
+          </section>
+        </main>
+
+        <aside class="right-rail panel">
+          <section class="inspector-block">
+            <div class="section-heading compact">
+              <p class="eyebrow">AGENTS</p>
+              <h2>团队状态</h2>
+            </div>
+            <p class="section-copy rail-copy">
+              右侧优先阅读交付物；团队状态只用来说明每个角色当前在做什么，不再抢占主视图。
+            </p>
+            <div id="agent-list" class="agent-list"></div>
+          </section>
+
+          <section class="inspector-block detail-block">
+            <div class="section-heading compact">
+              <p class="eyebrow">READING VIEW</p>
+              <h2 id="detail-title">选择一个交付物</h2>
+            </div>
+            <p id="detail-meta" class="detail-meta">交付物摘要会显示在这里。</p>
+            <article id="detail-content" class="detail-content">
+              <p class="empty-copy">还没有可查看的交付物。</p>
+            </article>
+          </section>
+        </aside>
+      </div>
+    </div>
+
+    <div id="settings-modal" class="modal is-hidden" aria-hidden="true">
+      <div class="modal-backdrop" data-close-modal="true"></div>
+      <div class="modal-card panel">
+        <div class="section-heading split">
+          <div>
+            <p class="eyebrow">SETTINGS</p>
+            <h2>推理提供商</h2>
+          </div>
+          <button id="close-settings" class="ghost-button" type="button">关闭</button>
+        </div>
+
+        <p class="section-copy">
+          <code>Mock</code> 负责把工作流先跑顺；<code>Codex Local</code> 会调用本机已登录的
+          <code>codex</code>；<code>OpenAI-compatible</code> 适合接其他兼容接口。这个本地版优先清晰和稳定，不追求平台感。
+        </p>
+
+        <form id="settings-form" class="settings-form">
+          <label class="field">
+            <span>模式</span>
+            <select id="provider-kind">
+              <option value="mock">Mock</option>
+              <option value="codex-local">Codex Local</option>
+              <option value="openai-compatible">OpenAI-compatible</option>
+            </select>
+          </label>
+
+          <label id="provider-base-url-field" class="field">
+            <span>Base URL</span>
+            <input id="provider-base-url" type="text" placeholder="https://api.openai.com/v1" />
+          </label>
+
+          <label class="field">
+            <span>Model</span>
+            <input id="provider-model" type="text" placeholder="gpt-4.1-mini" />
+          </label>
+
+          <label id="provider-api-key-field" class="field">
+            <span>API Key</span>
+            <input
+              id="provider-api-key"
+              type="password"
+              placeholder="只保存在当前页面内存，刷新后不会自动保留"
+            />
+          </label>
+
+          <label id="provider-workspace-path-field" class="field is-hidden">
+            <span>Workspace Path</span>
+            <input
+              id="provider-workspace-path"
+              type="text"
+              placeholder="/Users/you/path/to/repo，填入后允许 Codex 读取该目录上下文"
+            />
+          </label>
+
+          <p id="provider-help" class="muted-text">
+            Base URL 和 Model 会记在浏览器里；API Key 默认只留在当前页面内存，不自动持久化。
+          </p>
+
+          <div class="composer-actions">
+            <button class="accent-button" type="submit">保存设置</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
